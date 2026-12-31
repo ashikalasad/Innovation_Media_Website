@@ -1,7 +1,36 @@
 import React, { useEffect, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const publicCms = supabaseUrl && supabaseAnonKey
+  ? createClient(supabaseUrl, supabaseAnonKey)
+  : null;
+
 export default function App() {
+  const [aboutImage, setAboutImage] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    if (!publicCms) return () => { active = false; };
+
+    publicCms
+      .from('site_settings')
+      .select('about_image_url')
+      .limit(1)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (active && !error && data?.about_image_url) {
+          setAboutImage(data.about_image_url);
+        }
+      })
+      .catch(() => {
+        // Keep the original About artwork if the CMS setting is unavailable.
+      });
+
+    return () => { active = false; };
+  }, []);
+
   useEffect(() => {
     // Existing website interactions retained from the approved HTML version.
     const run = () => {
