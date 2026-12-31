@@ -76,7 +76,7 @@ export default function App() {
 
 <div className="site-loader" id="siteLoader" role="status" aria-label="Loading Innovation Media website">
   <div className="loader-content">
-    <img className="loader-logo" src="/innovation-media-logo-color.webp" alt="Innovation Media" />
+    <img className="loader-logo" src="/innovation-media-logo-white.webp" alt="Innovation Media" />
     <span className="loader-track"><i></i></span>
     <span className="loader-caption">CREATIVE IDEAS. REAL-WORLD IMPACT.</span>
   </div>
@@ -151,7 +151,7 @@ export default function App() {
   <div className="wrap footer-main">
     <div className="footer-grid">
       <div className="footer-brand-block">
-        <a className="footer-logo-link" href="#home" aria-label="Innovation Media home"><img className="footer-logo" src="/innovation-media-logo-color.webp" alt="Innovation Media" /></a>
+        <a className="footer-logo-link" href="#home" aria-label="Innovation Media home"><img className="footer-logo" src="/innovation-media-logo-white.webp" alt="Innovation Media" /></a>
         <p className="footer-tagline">Design • Production • Branding • Installation<br />Creative solutions that bring brands to life.</p>
       </div>
       <div className="footer-contact-column">
