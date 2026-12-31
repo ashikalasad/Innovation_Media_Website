@@ -1,34 +1,55 @@
 import React, { useEffect, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-const publicCms = supabaseUrl && supabaseAnonKey
-  ? createClient(supabaseUrl, supabaseAnonKey)
-  : null;
-
 export default function App() {
   const [aboutImage, setAboutImage] = useState('');
 
+  // Public, read-only CMS connection. If configuration or data is unavailable,
+  // the approved static website content remains visible.
   useEffect(() => {
-    let active = true;
-    if (!publicCms) return () => { active = false; };
-
-    publicCms
-      .from('site_settings')
-      .select('about_image_url')
-      .limit(1)
-      .maybeSingle()
+    const url = import.meta.env.VITE_SUPABASE_URL;
+    const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
+    if (!url || !key) return;
+    let cancelled = false;
+    const client = createClient(url, key);
+    client.from('site_settings').select('*').eq('id', 1).maybeSingle()
       .then(({ data, error }) => {
-        if (active && !error && data?.about_image_url) {
-          setAboutImage(data.about_image_url);
+        if (cancelled || error || !data) return;
+        const setText = (selector, value) => {
+          const el = document.querySelector(selector);
+          if (el && typeof value === 'string' && value.trim()) el.textContent = value;
+        };
+        setText('[data-cms="hero-title"]', data.hero_title);
+        setText('[data-cms="hero-text"]', data.hero_text);
+        setText('[data-cms="about-title"]', data.about_title);
+        const aboutCopy = document.querySelector('[data-cms="about-text"]');
+        if (aboutCopy && data.about_text) aboutCopy.textContent = data.about_text;
+        setText('[data-cms="footer-tagline"]', data.footer_text);
+        setText('[data-cms="footer-email"]', data.email);
+        setText('[data-cms="footer-phone"]', data.phone);
+        setText('[data-cms="footer-address"]', data.address);
+        const emailLink = document.querySelector('[data-cms-link="email"]');
+        if (emailLink && data.email) emailLink.href = `mailto:${data.email}`;
+        const phoneLink = document.querySelector('[data-cms-link="phone"]');
+        if (phoneLink && data.phone) phoneLink.href = `tel:${data.phone.replace(/[^+\d]/g, '')}`;
+        if (data.about_image_url) setAboutImage(data.about_image_url);
+        if (data.theme_primary) document.documentElement.style.setProperty('--cms-primary', data.theme_primary);
+        if (data.theme_accent) document.documentElement.style.setProperty('--cms-accent', data.theme_accent);
+        if (data.theme_background) document.documentElement.style.setProperty('--cms-background', data.theme_background);
+        if (data.theme_text) document.documentElement.style.setProperty('--cms-text', data.theme_text);
+        if (data.hero_image_url) {
+          const hero = document.querySelector('.hero');
+          if (hero) hero.style.backgroundImage = `url("${data.hero_image_url.replace(/[\"\\]/g, '')}")`;
         }
-      })
-      .catch(() => {
-        // Keep the original About artwork if the CMS setting is unavailable.
-      });
-
-    return () => { active = false; };
+        if (data.hero_overlay) document.querySelector('.hero-video-tint')?.style.setProperty('background', data.hero_overlay);
+        if (data.hero_overlay_opacity != null) document.querySelector('.hero-video-tint')?.style.setProperty('opacity', String(Number(data.hero_overlay_opacity) / 100));
+        if (data.logo_url) document.querySelectorAll('.nav-logo, .header-logo, img[alt="Innovation Media"]').forEach(img => { if (img.classList.contains('nav-logo') || img.classList.contains('header-logo')) img.src = data.logo_url; });
+        if (data.facebook_url || data.instagram_url || data.linkedin_url || data.youtube_url || data.x_url || data.tiktok_url || data.whatsapp_url || data.pinterest_url) {
+          const socialKeys = ['facebook_url','instagram_url','linkedin_url','youtube_url','x_url','tiktok_url','whatsapp_url','pinterest_url'];
+          document.querySelectorAll('.social-link').forEach((link, index) => { const value = data[socialKeys[index]]; if (value) { link.href = value; link.target = '_blank'; link.rel = 'noopener noreferrer'; } });
+        }
+      }).catch(() => {});
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
@@ -122,11 +143,11 @@ export default function App() {
   <source src="https://pikaso.cdnpk.net/private/production/6537172513/ksELxmv16B-h264-720p.mp4?token=exp=1799107200~hmac=f71835a4f250102097ae3228bd99abb36fce4bd977f59f61576bb2b36945492d" type="video/mp4" />
 </video>
 <div className="hero-video-tint" aria-hidden="true"></div><div className="wrap hero-grid">
-<div><div className="eyebrow">Creative ideas. Real-world impact.</div><h1>We turn ideas into <em>impactful</em> experiences.</h1><p>From creative design and production to complete branding and installation, Innovation Media helps bring your brand to life.</p><div className="hero-actions"><a className="btn" href="#services">Explore Our Services&nbsp; →</a><a className="btn-outline" href="#about">Discover Innovation Media</a></div></div>
+<div><div className="eyebrow">Creative ideas. Real-world impact.</div><h1 data-cms="hero-title">We turn ideas into <em>impactful</em> experiences.</h1><p data-cms="hero-text">From creative design and production to complete branding and installation, Innovation Media helps bring your brand to life.</p><div className="hero-actions"><a className="btn" href="#services">Explore Our Services&nbsp; →</a><a className="btn-outline" href="#about">Discover Innovation Media</a></div></div>
 <div className="visual" aria-label="Abstract creative brand illustration"><div className="orb"></div><div className="visual-card"><small>INNOVATION MEDIA</small><h3>Ideas made<br />visible.</h3><p>Design · Production · Branding · Installation</p><div className="visual-bars"><i></i><i></i><i></i></div></div></div>
 </div></section>
 <div className="trust"><div className="wrap trust-row"><span className="trust-label">What we bring together</span><span className="trust-item">CREATIVE DESIGN</span><span className="trust-item">QUALITY PRODUCTION</span><span className="trust-item">BRAND EXPERIENCE</span><span className="trust-item">ON-SITE INSTALLATION</span></div></div>
-<section id="about"><div className="wrap about-grid"><div className={`about-art ${aboutImage ? "has-image" : ""}`}>{aboutImage ? <img className="about-banner-image" src={aboutImage} alt="Innovation Media about section banner" /> : <><div className="big">IN<span>+</span><br />NOVATE</div><div className="art-caption">Think. Create. Deliver.</div></>}</div><div className="about-copy"><div className="kicker">About Innovation Media</div><h3>Creative thinking meets practical execution.</h3><p>Innovation Media is a creative media and brand solutions company focused on connecting ideas with execution. We bring design, production, branding and installation together to help businesses communicate clearly and create memorable brand experiences.</p><p>We believe good work starts with understanding the goal, continues through thoughtful design and careful production, and finishes with dependable delivery.</p><div className="ticks"><div className="tick">Creative-first approach</div><div className="tick">Attention to detail</div><div className="tick">End-to-end execution</div><div className="tick">Client-focused service</div></div></div></div></section>
+<section id="about"><div className="wrap about-grid"><div className={`about-art ${aboutImage ? "has-image" : ""}`}>{aboutImage ? <img className="about-banner-image" src={aboutImage} alt="Innovation Media about section banner" /> : <><div className="big">IN<span>+</span><br />NOVATE</div><div className="art-caption">Think. Create. Deliver.</div></>}</div><div className="about-copy"><div className="kicker">About Innovation Media</div><h3 data-cms="about-title">Creative thinking meets practical execution.</h3><p data-cms="about-text">Innovation Media is a creative media and brand solutions company focused on connecting ideas with execution. We bring design, production, branding and installation together to help businesses communicate clearly and create memorable brand experiences.</p><p>We believe good work starts with understanding the goal, continues through thoughtful design and careful production, and finishes with dependable delivery.</p><div className="ticks"><div className="tick">Creative-first approach</div><div className="tick">Attention to detail</div><div className="tick">End-to-end execution</div><div className="tick">Client-focused service</div></div></div></div></section>
 <section className="services" id="services"><div className="wrap"><div className="section-head"><div className="kicker">What we do</div><h2>Complete solutions, from concept to completion.</h2><p>One creative partner for the key stages of building and presenting your brand.</p></div><div className="service-grid">
 <article className="service"><div className="service-icon">✳</div><h3>Creative Design</h3><p>Visual concepts and design solutions that communicate your message and give your brand a clear identity.</p></article>
 <article className="service"><div className="service-icon">▧</div><h3>Production</h3><p>Turning approved creative concepts into finished materials with care, consistency and attention to detail.</p></article>
@@ -181,14 +202,14 @@ export default function App() {
     <div className="footer-grid">
       <div className="footer-brand-block">
         <a className="footer-logo-link" href="#home" aria-label="Innovation Media home"><img className="footer-logo" src="data:image/webp;base64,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" alt="Innovation Media" /></a>
-        <p className="footer-tagline">Design • Production • Branding • Installation<br />Creative solutions that bring brands to life.</p>
+        <p className="footer-tagline" data-cms="footer-tagline">Design • Production • Branding • Installation<br />Creative solutions that bring brands to life.</p>
       </div>
       <div className="footer-contact-column">
         <h4 className="footer-contact-heading">Contact us</h4>
         <div className="footer-contact-list">
-          <a className="footer-contact-item" href="mailto:innovationmedia20@gmail.com"><span className="footer-contact-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span><span><small>Email us</small><strong>innovationmedia20@gmail.com</strong></span></a>
-          <a className="footer-contact-item" href="tel:+8801926007980"><span className="footer-contact-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16.5v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.65-3.08 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 1.07 3.7 2 2 0 0 1 3.06 1.5h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.11L7.04 9.4a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.84.57 2.8.7A2 2 0 0 1 21 16.5Z"/></svg></span><span><small>Call us</small><strong>+880 1926-007980</strong></span></a>
-          <div className="footer-contact-item"><span className="footer-contact-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span><small>Visit our office</small><a className="footer-map-link" data-map-link aria-disabled="true" title="Google Maps location link will be added later"><strong>Henoluxe Tower (Ground Floor), Purana Paltan, Dhaka-1000, Bangladesh</strong><span className="map-link-hint">Google Maps location link can be added later ↗</span></a></span></div>
+          <a className="footer-contact-item" data-cms-link="email" href="mailto:innovationmedia20@gmail.com"><span className="footer-contact-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span><span><small>Email us</small><strong data-cms="footer-email">innovationmedia20@gmail.com</strong></span></a>
+          <a className="footer-contact-item" data-cms-link="phone" href="tel:+8801926007980"><span className="footer-contact-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16.5v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.65-3.08 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 1.07 3.7 2 2 0 0 1 3.06 1.5h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.11L7.04 9.4a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.84.57 2.8.7A2 2 0 0 1 21 16.5Z"/></svg></span><span><small>Call us</small><strong data-cms="footer-phone">+880 1926-007980</strong></span></a>
+          <div className="footer-contact-item"><span className="footer-contact-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span><small>Visit our office</small><a className="footer-map-link" data-map-link aria-disabled="true" title="Google Maps location link will be added later"><strong data-cms="footer-address">Henoluxe Tower (Ground Floor), Purana Paltan, Dhaka-1000, Bangladesh</strong><span className="map-link-hint">Google Maps location link can be added later ↗</span></a></span></div>
         </div>
       </div>
     </div>
